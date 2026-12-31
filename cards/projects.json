@@ -1,0 +1,36 @@
+{
+  "user": "Hirosolo",
+  "featured": "Org-TORO/toro-dapp",
+  "projects": {
+    "Org-TORO/toro-dapp": {
+      "name": "TORO",
+      "description": "Trace a can of tuna from the boat to the shipment, on Solana. Team project.",
+      "stack": "Next.js, TypeScript, Three.js",
+      "site": "https://www.toro.com.vn/",
+      "shots": ["https://www.toro.com.vn/", "https://www.toro.com.vn/explorer/TORO-01"]
+    },
+    "Hirosolo/server-task-manager": {
+      "name": "Server Controller",
+      "description": "See every dev server on your PC. Stop, restart or open it in a click.",
+      "stack": "Node.js, C#, Windows",
+      "image": "docs/screenshot.png",
+      "crop": [0.0917, 0.0424, 0.9083, 0.5627]
+    },
+    "Trong-Tra/TwoPeek": {
+      "description": "Sealed batch auctions on Solana, one price for every fill. Team project.",
+      "stack": "Next.js, TypeScript, Solana",
+      "site": "https://twopeek.vercel.app/"
+    },
+    "Trong-Tra/Lantern": {
+      "name": "Lantern Finance",
+      "description": "Solver agents compete to quote your swap on Avalanche. Team project.",
+      "stack": "Solidity, Go, Next.js",
+      "site": "https://lantern-five-virid.vercel.app/exchange"
+    },
+    "Hirosolo/TrainDiary": {
+      "description": "Log workouts and meals, then see how the month went.",
+      "stack": "React, TypeScript, Express, MySQL",
+      "vite": true
+    }
+  }
+}
