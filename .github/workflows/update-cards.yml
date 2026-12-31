@@ -1,0 +1,71 @@
+name: Update project cards
+
+on:
+  schedule:
+    - cron: "23 * * * *" # every hour
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Redraw every card
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ["cards/**"]
+
+concurrency: update-cards
+
+permissions: {}
+
+jobs:
+  draw:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -q && sudo apt-get install -yq fonts-inter
+      - run: pip install --quiet --break-system-packages playwright pillow
+      - run: python3 cards/update.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force || false }}
+      - id: diff
+        run: |
+          if [ -n "$(git status --porcelain README.md assets/cards)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cards
+          path: |
+            README.md
+            assets/cards
+          retention-days: 1
+
+  publish:
+    needs: draw
+    if: needs.draw.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: rm -rf assets/cards
+      - uses: actions/download-artifact@v4
+        with:
+          name: cards
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md assets/cards
+          git diff --cached --quiet && exit 0
+          git commit -m "Update project cards"
+          git push
