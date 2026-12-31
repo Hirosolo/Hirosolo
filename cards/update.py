@@ -4,7 +4,7 @@ A card is redrawn only when its repo has a new commit or its text changed.
 If a preview can't be captured, the card already in the repo stays.
 """
 import base64, datetime, functools, hashlib, html, http.server, io, json, os, re
-import subprocess, tempfile, threading, urllib.request
+import subprocess, tempfile, threading, urllib.error, urllib.request
 from pathlib import Path
 from PIL import Image, ImageStat
 from playwright.sync_api import sync_playwright
@@ -54,9 +54,22 @@ def pinned():
     return [n for n in nodes if n and not n["isPrivate"] and n["defaultBranchRef"]]
 
 
+def gone(url):
+    """Only a clear "not found" counts, so a short outage never removes a link."""
+    try:
+        urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=30).close()
+    except urllib.error.HTTPError as err:
+        return err.code in (404, 410)
+    except Exception:
+        pass
+    return False
+
+
 def project(node):
     c = CONFIG["projects"].get(node["nameWithOwner"], {})
     home = node["homepageUrl"] or ""
+    site = c.get("site") or (home if home.startswith("https://") else "")
+    dead = bool(site) and gone(site)
     return {
         "repo": node["nameWithOwner"], "url": node["url"], "pushed": node["pushedAt"],
         "sha": node["defaultBranchRef"]["target"]["oid"],
@@ -64,7 +77,7 @@ def project(node):
         "name": c.get("name") or node["name"],
         "description": c.get("description") or node["description"] or "",
         "stack": c.get("stack") or ", ".join(x["name"] for x in node["languages"]["nodes"]),
-        "site": c.get("site") or (home if home.startswith("https://") else ""),
+        "site": "" if dead else site, "dead": dead,
         "shots": c.get("shots"), "image": c.get("image"), "crop": c.get("crop"), "vite": c.get("vite"),
     }
 
@@ -152,8 +165,10 @@ def capture(browser, p, wide):
             x0, y0, x1, y1 = p["crop"]
             img = img.crop((int(x0 * img.width), int(y0 * img.height), int(x1 * img.width), int(y1 * img.height)))
         return [img]
-    if p["vite"]:
+    if p["vite"] and not p["site"]:
         return [vite_shot(browser, p, wide)]
+    if p["dead"]:
+        raise RuntimeError("its site is gone")
     if p["shots"] or p["site"]:
         urls = p["shots"] if wide and p["shots"] else [(p["shots"] or [p["site"]])[0]]
         return [visit(browser, u, wide) for u in urls]
